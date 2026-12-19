@@ -1,0 +1,48 @@
+:root {
+  --bg: #f4f1ea;
+  --text: #1c1915;
+  --muted: #6d675e;
+  --gutter: clamp(16px, 5vw, 28px);
+  --font: "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.shell {
+  padding: var(--gutter);
+  max-width: 32rem;
+}
+
+.eyebrow,
+.health {
+  color: var(--muted);
+}
+
+h1 {
+  margin: 0.2rem 0 0.6rem;
+  font-size: clamp(2rem, 8vw, 2.6rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.sample {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.4rem;
+}

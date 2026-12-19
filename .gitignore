@@ -1,0 +1,179 @@
+# =====================================================================
+# ApartMoney — .gitignore для монорепозитория
+# packages/core (TS) · frontend (Vite + React + Capacitor) · backend (Django)
+# =====================================================================
+
+# ---------- Секреты и окружение ----------
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.cer
+*.crt
+*.der
+*.jks
+*.keystore
+!debug.keystore
+*.mobileprovision
+*.provisionprofile
+keystore.properties
+secrets.json
+credentials.json
+service-account*.json
+google-services.json
+GoogleService-Info.plist
+
+# ---------- Локальные базы данных (никогда не коммитить) ----------
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+# Реальные банковские выписки. В репо только обезличенные фикстуры
+packages/core/fixtures/private/
+packages/core/fixtures/real/
+*.private.csv
+*.private.xlsx
+
+# ---------- Node / npm workspaces ----------
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+!.yarn/releases
+.pnp.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.eslintcache
+.stylelintcache
+*.tgz
+
+# ---------- Сборки и кэши фронтенда / TS ----------
+dist/
+dist-ssr/
+build/
+out/
+coverage/
+.nyc_output/
+.vite/
+.vite-temp/
+.vitest/
+.turbo/
+.cache/
+.parcel-cache/
+*.tsbuildinfo
+stats.html
+*.local
+
+# ---------- Capacitor: Android ----------
+# Сами папки android/ и ios/ коммитятся, игнорируем только сборки
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/app/release/
+android/captures/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/
+*.apk
+*.aab
+*.ap_
+*.dex
+.externalNativeBuild/
+.cxx/
+
+# ---------- Capacitor: iOS ----------
+ios/App/Pods/
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/capacitor-cordova-ios-plugins/
+ios/DerivedData/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# ---------- Python / Django ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+ENV/
+.python-version
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+backend/staticfiles/
+backend/static_root/
+backend/media/
+celerybeat-schedule
+celerybeat.pid
+
+# ---------- Логи и временные файлы ----------
+logs/
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+tmp/
+temp/
+
+# ---------- IDE ----------
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.history/
+*.sublime-project
+*.sublime-workspace
+.fleet/
+
+# ---------- ОС ----------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# ---------- Локальные заметки и настройки ИИ-инструментов ----------
+.claude/settings.local.json
