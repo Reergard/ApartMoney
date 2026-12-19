@@ -1,4 +1,5 @@
 import { currencySymbol } from '@apartmoney/core';
+import { accountIdentity } from '../../services/accounts.service';
 import { bankName } from '../../services/onboarding.service';
 import { Field } from '../../shared/Field';
 import type { StepProps } from '../OnboardingScreen';
@@ -37,7 +38,7 @@ export function SalaryStep({ draft, change, errors }: StepProps) {
               label={`Сумма, ${currencySymbol(draft.currency)}`}
               value={draft.salary}
               inputMode="decimal"
-              placeholder="необязательно"
+              placeholder="30 000"
               onChange={(e) => change({ salary: e.target.value })}
               error={errors.salary}
               className={styles.grow}
@@ -66,7 +67,7 @@ export function SalaryStep({ draft, change, errors }: StepProps) {
                       <span className={styles.muted}>
                         {' '}
                         · {bankName(account.bankId)}
-                        {account.lastSymbols ? ` ··${account.lastSymbols}` : ''}
+                        {accountIdentity(account) ? ` ${accountIdentity(account)}` : ''}
                       </span>
                     </span>
                   </label>

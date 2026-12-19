@@ -51,6 +51,14 @@ const accounts = await db.accounts.list();
 
 **v2 (`002_settings`)** добавляет `settings`: одна строка (`id = 1`) с основной валютой, днём и суммой зарплаты, счётом зарплаты и датой онбординга. Пока строки нет, приложение показывает первый запуск. Удаление счёта зарплаты обнуляет `salary_account_id`.
 
+**v3 (`003_account_numbers`)** добавляет в `accounts` колонки `account_number` и `bank_code` (по умолчанию `''`, код банка — 4 цифры или пусто). У счетов, созданных до v3, они пустые.
+
+**v4 (`004_transactions`)**, этап 5:
+- 18 базовых категорий (`is_system = 1`, id `sys-…`, `INSERT OR IGNORE`). Список заморожен в файле миграции.
+- `accounts.balance_set_at` — момент ввода остатка. У старых счетов с остатком ставится `updated_at`.
+- `exchange_rates` (`rate_date`, `currency`, `amount`, `rate_milli`, `source` = `cnb` | `manual`), ключ — дата и валюта. Крона в таблице не хранится.
+- `dismissed_transfer_pairs` (`outgoing_id`, `incoming_id`) — пары, которые человек не признал переводом. Удаляются вместе с операцией (`ON DELETE CASCADE`).
+
 Связи:
 
 | Что удаляем | Что происходит |
@@ -69,15 +77,17 @@ const accounts = await db.accounts.list();
 
 | Репозиторий | Методы |
 |---|---|
-| `accounts` | `list`, `get`, `create`, `update`, `setBalance`, `setArchived` |
-| `categories` | `list`, `get`, `create`, `update`, `remove` |
+| `accounts` | `list`, `get`, `create`, `update`, `setBalance`, `setArchived`, `usage` (сколько операций и платежей привязано), `remove` (только пустой счёт, иначе FOREIGN KEY) |
+| `categories` | `list`, `get`, `create`, `update`, `usage` (сколько операций), `remove` |
 | `projects` | `list`, `get`, `create`, `update` |
-| `transactions` | `list` (счёт, даты включительно), `get`, `listTransferGroup`, `findByExternalId`, `create`, `update`, `remove` |
+| `transactions` | `list` (счёт, даты включительно), `get`, `listTransferGroup`, `findByExternalId`, `create`, `update`, `setTransferGroup` (связать в перевод или развязать), `remove` |
+| `transferDismissals` | `list`, `add` |
+| `exchangeRates` | `saveTable` (ČNB заменяет ручной, ручной не заменяет ČNB), `listTables`, `latest`, `lastFetchedAt` |
 | `recurringPayments` | `list` (счёт, с паузой или без), `get`, `create`, `update`, `remove` |
 | `paymentInstances` | `list` (счёт, шаблон, даты), `get`, `ensure`, `setStatus`, `update`, `remove` |
 | `settings` | `get` (null до первого запуска), `save` (вставка или замена единственной строки) |
 
-`create` принимает сущность без `id` и возвращает её с новым uuid. `ensure` создаёт экземпляр, только если его ещё нет, и не трогает статус уже существующего: генерацию можно запускать сколько угодно раз.
+`create` принимает сущность без `id` и возвращает её с новым uuid. Служебные моменты (`createdAt` операции, `balanceSetAt` счёта) ставит сам репозиторий, `accounts.update` момент ввода остатка не меняет — это делает только `setBalance`. `ensure` создаёт экземпляр, только если его ещё нет, и не трогает статус уже существующего: генерацию можно запускать сколько угодно раз.
 
 Несколько записей одним целым:
 

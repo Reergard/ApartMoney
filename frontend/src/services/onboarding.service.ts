@@ -1,34 +1,52 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MoneyError, parseMajorToMinor, todayIso } from '@apartmoney/core';
+import {
+  bankCodeFor,
+  bankIdForCode,
+  hasAccountNumber,
+  normalizeAccountInput,
+  parseRequiredAmount,
+  todayIso,
+  validateAccountInput,
+} from '@apartmoney/core';
 import type { AccountKind, AppSettings, BankId, CurrencyCode } from '@apartmoney/core';
 import type { Database } from '../db';
 import { useDatabase } from './databaseContext';
 import { queryKeys } from './queryKeys';
 
 /*
- * Первый запуск: банки → счета → зарплата → валюта.
+ * Первый запуск: валюта → банки → счета с остатком → зарплата.
+ * Валюта идёт первой: от неё зависит, как читать суммы остатка и зарплаты.
  * Экран хранит черновик как есть (строки из полей), проверка и запись — здесь.
  */
 
-export const BANK_OPTIONS: readonly { id: BankId; name: string }[] = [
+/** Порядок — по числу клиентов. `note` — подсказка для бывших названий. */
+export const BANK_OPTIONS: readonly { id: BankId; name: string; note?: string }[] = [
   { id: 'ceska_sporitelna', name: 'Česká spořitelna' },
-  { id: 'raiffeisen', name: 'Raiffeisenbank' },
+  { id: 'csob', name: 'ČSOB' },
+  { id: 'komercni', name: 'Komerční banka' },
+  { id: 'raiffeisen', name: 'Raiffeisenbank', note: 'и бывшие клиенты Citibank' },
+  { id: 'moneta', name: 'MONETA Money Bank', note: 'бывший GE Money Bank' },
+  { id: 'unicredit', name: 'UniCredit Bank' },
+  { id: 'fio', name: 'Fio banka' },
+  { id: 'air', name: 'Air Bank' },
+  { id: 'mbank', name: 'mBank' },
   { id: 'other', name: 'Другой банк' },
-];
-
-export const ONBOARDING_ACCOUNT_KINDS: readonly { id: AccountKind; name: string }[] = [
-  { id: 'checking', name: 'Текущий счёт' },
-  { id: 'card', name: 'Карта' },
-  { id: 'savings', name: 'Сберегательный' },
 ];
 
 export type DraftAccount = {
   /** Ключ строки на экране, до записи в базу id ещё нет. */
   key: string;
+  /** Банк группы на экране. Код банка у счёта должен ему соответствовать. */
   bankId: BankId;
   name: string;
-  lastSymbols: string;
   kind: AccountKind;
+  /** Карта: последние 4 цифры. */
+  lastSymbols: string;
+  /** Счёт: номер и код банка (подставляется по банку группы). */
+  accountNumber: string;
+  bankCode: string;
+  /** Сколько на счёте сейчас — строка из поля. Обязательна: без неё не посчитать «хватит ли». */
+  balance: string;
 };
 
 export type OnboardingDraft = {
@@ -60,8 +78,11 @@ export function newDraftAccount(bankId: BankId): DraftAccount {
     key: crypto.randomUUID(),
     bankId,
     name: 'Běžný účet',
-    lastSymbols: '',
     kind: 'checking',
+    lastSymbols: '',
+    accountNumber: '',
+    bankCode: bankCodeFor(bankId),
+    balance: '',
   };
 }
 
@@ -79,18 +100,32 @@ export function validateBanks(draft: OnboardingDraft): StepErrors {
   return draft.banks.length === 0 ? { banks: 'Выбери хотя бы один банк' } : {};
 }
 
-const LAST_SYMBOLS = /^[0-9A-Za-z]{0,6}$/;
-
 export function validateAccounts(draft: OnboardingDraft): StepErrors {
   const errors: StepErrors = {};
   if (draft.accounts.length === 0) errors.accounts = 'Добавь хотя бы один счёт';
   for (const account of draft.accounts) {
-    if (account.name.trim() === '') errors[`${account.key}.name`] = 'Как называется счёт?';
-    if (!LAST_SYMBOLS.test(account.lastSymbols.trim())) {
-      errors[`${account.key}.lastSymbols`] = 'До 6 цифр или букв, полный номер не нужен';
+    const fieldErrors = validateAccountInput(account);
+    if (fieldErrors.name) errors[`${account.key}.name`] = fieldErrors.name;
+    for (const field of ['lastSymbols', 'accountNumber', 'bankCode'] as const) {
+      const message = fieldErrors[field];
+      if (message) errors[`${account.key}.${field}`] = message;
     }
+    const mismatch = bankCodeMismatch(account);
+    if (!fieldErrors.bankCode && mismatch) errors[`${account.key}.bankCode`] = mismatch;
+    const balance = parseBalance(account.balance, draft.currency);
+    if (!balance.ok) errors[`${account.key}.balance`] = balance.error;
   }
   return errors;
+}
+
+/** Счёт лежит в группе банка, а код банка ведёт в другой банк. */
+function bankCodeMismatch(account: DraftAccount): string | null {
+  if (!hasAccountNumber(account.kind)) return null;
+  const codeBank = bankIdForCode(account.bankCode);
+  if (codeBank === account.bankId) return null;
+  return codeBank === 'other'
+    ? `Код ${account.bankCode.trim()} — не ${bankName(account.bankId)}`
+    : `Код ${account.bankCode.trim()} — это ${bankName(codeBank)}`;
 }
 
 export function parsePayday(raw: string): number | null {
@@ -100,23 +135,30 @@ export function parsePayday(raw: string): number | null {
   return day >= 1 && day <= 31 ? day : null;
 }
 
-/** Сумма зарплаты в минимальных единицах или null, если строка не сумма. Пустая строка — не ошибка. */
-export function parseSalary(raw: string, currency: CurrencyCode): number | null | 'invalid' {
-  if (raw.trim() === '') return null;
-  try {
-    const minor = parseMajorToMinor(raw, currency);
-    return minor > 0 ? minor : 'invalid';
-  } catch (error) {
-    if (error instanceof MoneyError) return 'invalid';
-    throw error;
-  }
+/** Остаток счёта: обязателен, может быть 0 или в минусе. */
+export function parseBalance(raw: string, currency: CurrencyCode) {
+  return parseRequiredAmount(raw, currency, {
+    allowNegative: true,
+    allowZero: true,
+    emptyMessage: 'Сколько сейчас на счёте?',
+  });
+}
+
+/** Сумма зарплаты: обязательна и больше нуля, без неё не посчитать период. */
+export function parseSalary(raw: string, currency: CurrencyCode) {
+  return parseRequiredAmount(raw, currency, {
+    allowNegative: false,
+    allowZero: false,
+    emptyMessage: 'Сколько приходит?',
+  });
 }
 
 export function validateSalary(draft: OnboardingDraft): StepErrors {
   if (!draft.hasSalary) return {};
   const errors: StepErrors = {};
   if (parsePayday(draft.payday) === null) errors.payday = 'Число от 1 до 31';
-  if (parseSalary(draft.salary, draft.currency) === 'invalid') errors.salary = 'Не похоже на сумму';
+  const salary = parseSalary(draft.salary, draft.currency);
+  if (!salary.ok) errors.salary = salary.error;
   if (!draft.accounts.some((account) => account.key === draft.salaryAccountKey)) {
     errors.salaryAccountKey = 'На какой счёт приходит зарплата?';
   }
@@ -136,13 +178,12 @@ export async function finishOnboarding(
     const idByKey = new Map<string, string>();
     for (const account of draft.accounts) {
       const created = await repos.accounts.create({
-        bankId: account.bankId,
+        ...normalizeAccountInput(account, account.bankId),
         name: account.name.trim(),
-        lastSymbols: account.lastSymbols.trim(),
         currency: draft.currency,
         kind: account.kind,
-        balanceMinor: 0,
-        balanceAsOf: null,
+        balanceMinor: requireOk(parseBalance(account.balance, draft.currency)),
+        balanceAsOf: today,
         note: '',
         isBusiness: false,
         isShared: false,
@@ -152,12 +193,12 @@ export async function finishOnboarding(
       idByKey.set(account.key, created.id);
     }
 
-    const salary = draft.hasSalary ? parseSalary(draft.salary, draft.currency) : null;
+    const salary = draft.hasSalary ? requireOk(parseSalary(draft.salary, draft.currency)) : null;
     const settings: AppSettings = {
       baseCurrency: draft.currency,
       payday: draft.hasSalary ? parsePayday(draft.payday) : null,
       delayBufferDays: 0,
-      salaryMinor: typeof salary === 'number' ? salary : null,
+      salaryMinor: salary,
       salaryAccountId:
         draft.hasSalary && draft.salaryAccountKey
           ? (idByKey.get(draft.salaryAccountKey) ?? null)
@@ -167,6 +208,12 @@ export async function finishOnboarding(
     await repos.settings.save(settings);
     return settings;
   });
+}
+
+/** Суммы уже проверены валидаторами шагов, сюда ошибка дойти не должна. */
+function requireOk(result: { ok: true; minor: number } | { ok: false; error: string }): number {
+  if (!result.ok) throw new Error(result.error);
+  return result.minor;
 }
 
 export function useFinishOnboarding() {

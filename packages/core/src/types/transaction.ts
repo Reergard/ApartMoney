@@ -25,4 +25,6 @@ export type Transaction = {
   transferGroupId: Id | null;
   projectId: Id | null;
   needsCategoryReview: boolean;
+  /** Когда операцию внесли в приложение (ISO-момент). Ставит база. */
+  createdAt: string;
 };

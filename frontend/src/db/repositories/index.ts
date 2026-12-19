@@ -3,11 +3,13 @@ import type { RepoContext } from '../context';
 import { defaultNewId, defaultNow } from '../context';
 import { accountsRepository } from './accounts';
 import { categoriesRepository } from './categories';
+import { exchangeRatesRepository } from './exchangeRates';
 import { paymentInstancesRepository } from './paymentInstances';
 import { projectsRepository } from './projects';
 import { recurringPaymentsRepository } from './recurringPayments';
 import { settingsRepository } from './settings';
 import { transactionsRepository } from './transactions';
+import { transferDismissalsRepository } from './transferDismissals';
 
 export type Repositories = ReturnType<typeof buildRepositories>;
 
@@ -40,11 +42,15 @@ function buildRepositories(context: RepoContext) {
     recurringPayments: recurringPaymentsRepository(context),
     paymentInstances: paymentInstancesRepository(context),
     settings: settingsRepository(context),
+    transferDismissals: transferDismissalsRepository(context),
+    exchangeRates: exchangeRatesRepository(context),
   };
 }
 
-export type { AccountsRepository, NewAccount } from './accounts';
+export type { AccountsRepository, AccountUsage, NewAccount } from './accounts';
 export type { CategoriesRepository, NewCategory } from './categories';
+export type { ExchangeRatesRepository, RateSource } from './exchangeRates';
+export type { TransferDismissalsRepository } from './transferDismissals';
 export type {
   NewPaymentInstance,
   PaymentInstanceFilter,

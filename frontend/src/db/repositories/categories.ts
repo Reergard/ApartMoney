@@ -59,6 +59,14 @@ export function categoriesRepository({ db, newId, now }: RepoContext) {
       if (changes === 0) throw new DbError(`категория ${category.id} не найдена`);
     },
 
+    /** Сколько операций в категории: показывается перед удалением. */
+    async usage(id: Id): Promise<number> {
+      const row = await db.get('SELECT count(*) AS n FROM transactions WHERE category_id = ?', [
+        id,
+      ]);
+      return Number(row?.n ?? 0);
+    },
+
     /** Операции этой категории остаются без категории, вложенные поднимаются на верхний уровень. */
     async remove(id: Id): Promise<void> {
       await db.run('DELETE FROM categories WHERE id = ?', [id]);

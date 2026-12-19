@@ -254,6 +254,19 @@ export function parseMajor(raw: string, currency: CurrencyCode): Money {
   return money(parseMajorToMinor(raw, currency), currency);
 }
 
+/** Сумма для поля ввода: без символа и пробелов, обратно читается `parseMajorToMinor`. */
+export function formatMajorInput(value: Money): string {
+  const exponent = minorExponent(value.currency);
+  const sign = value.amountMinor < 0 ? '-' : '';
+  const magnitude = Math.abs(value.amountMinor);
+  const scale = 10 ** exponent;
+  const whole = Math.floor(magnitude / scale);
+  const fraction = magnitude % scale;
+  if (exponent === 0 || fraction === 0) return `${sign}${whole}`;
+  const decimal = usesCommaDecimal(value.currency) ? ',' : '.';
+  return `${sign}${whole}${decimal}${String(fraction).padStart(exponent, '0')}`;
+}
+
 /** Строка для экрана. Считается из целых, без float. */
 export function formatMoney(value: Money): string {
   const exponent = minorExponent(value.currency);

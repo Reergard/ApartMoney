@@ -1,6 +1,7 @@
 import { periodSummary } from '../services/period.service';
 import { useSettings } from '../services/settings.service';
 import { Container } from '../shared/Container';
+import { pluralRu } from '../shared/plural';
 import { EmptyState } from '../shared/EmptyState';
 import { ScreenHeader } from '../shared/ScreenHeader';
 import styles from './TimelineScreen.module.css';
@@ -25,11 +26,6 @@ export function TimelineScreen() {
   );
 }
 
-/** Склонение для подписи. Не деньги, поэтому живёт рядом с экраном. */
 function daysWord(n: number): string {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return 'день';
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'дня';
-  return 'дней';
+  return pluralRu(n, 'день', 'дня', 'дней');
 }

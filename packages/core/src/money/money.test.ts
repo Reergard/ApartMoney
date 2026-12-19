@@ -7,6 +7,7 @@ import {
   CURRENCY_CODES,
   currencySymbol,
   divide,
+  formatMajorInput,
   formatMoney,
   isCurrencyCode,
   money,
@@ -14,6 +15,7 @@ import {
   multiply,
   negate,
   parseMajor,
+  parseMajorToMinor,
   subtract,
   sum,
   zero,
@@ -88,5 +90,18 @@ describe('money', () => {
     expect(CURRENCY_CODES.every(isCurrencyCode)).toBe(true);
     expect(currencySymbol('CZK')).toBe('Kč');
     expect(currencySymbol('EUR')).toBe('€');
+  });
+});
+
+describe('formatMajorInput', () => {
+  it('даёт строку для поля, которая читается обратно', () => {
+    expect(formatMajorInput(money(123_456, 'CZK'))).toBe('1234,56');
+    expect(formatMajorInput(money(-15_050, 'CZK'))).toBe('-150,50');
+    expect(formatMajorInput(money(500_000, 'CZK'))).toBe('5000');
+    expect(formatMajorInput(money(-1_999, 'USD'))).toBe('-19.99');
+    expect(formatMajorInput(money(1200, 'JPY'))).toBe('1200');
+    for (const minor of [0, 1, -1, 99, 100_001, -987_654_321]) {
+      expect(parseMajorToMinor(formatMajorInput(money(minor, 'CZK')), 'CZK')).toBe(minor);
+    }
   });
 });

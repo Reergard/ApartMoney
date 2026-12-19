@@ -7,7 +7,8 @@ export function CurrencyStep({ draft, change }: StepProps) {
   return (
     <>
       <p className={styles.lead}>
-        Основная валюта счетов и итогов. Валюту отдельного счёта можно будет поменять.
+        Основная валюта счетов и итогов. В ней же введёшь остатки и зарплату. Валюту отдельного
+        счёта можно будет поменять.
       </p>
       <div className={styles.grid} role="radiogroup" aria-label="Валюта">
         {CURRENCY_CODES.map((code) => {

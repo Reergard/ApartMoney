@@ -26,13 +26,13 @@ export type StepProps = {
 };
 
 const STEPS = [
+  { title: 'В какой валюте считать?', Component: CurrencyStep, validate: () => ({}) },
   { title: 'Где твои деньги?', Component: BanksStep, validate: validateBanks },
   { title: 'Какие счета и карты?', Component: AccountsStep, validate: validateAccounts },
   { title: 'Когда приходит зарплата?', Component: SalaryStep, validate: validateSalary },
-  { title: 'В какой валюте считать?', Component: CurrencyStep, validate: () => ({}) },
 ] as const;
 
-/** Первый запуск: банки → счета → зарплата → валюта. Без таб-бара. */
+/** Первый запуск: валюта → банки → счета → зарплата. Без таб-бара. */
 export function OnboardingScreen() {
   const settings = useSettings();
   const finish = useFinishOnboarding();

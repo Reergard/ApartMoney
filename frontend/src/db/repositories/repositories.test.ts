@@ -7,7 +7,9 @@ import type { Database, NewAccount, NewTransaction } from './index';
 const spořitelna: NewAccount = {
   bankId: 'ceska_sporitelna',
   name: 'Běžný účet',
-  lastSymbols: '1234',
+  lastSymbols: '7805',
+  accountNumber: '19-1234567805',
+  bankCode: '0800',
   currency: 'CZK',
   kind: 'checking',
   balanceMinor: 2_500_000,
@@ -84,6 +86,19 @@ describe('accounts', () => {
     );
   });
 
+  it('код банка — только 4 цифры или пусто (у карты)', async () => {
+    const { db } = await memoryDatabase();
+    await expect(db.accounts.create({ ...spořitelna, bankCode: '08' })).rejects.toThrow(/CHECK/);
+    const card = await db.accounts.create({
+      ...spořitelna,
+      kind: 'card',
+      lastSymbols: '0042',
+      accountNumber: '',
+      bankCode: '',
+    });
+    expect(await db.accounts.get(card.id)).toEqual(card);
+  });
+
   it('правка несуществующего счёта — ошибка', async () => {
     const { db, account } = await withAccount();
     await expect(db.accounts.update({ ...account, id: 'нет' })).rejects.toThrow(/не найден/);
@@ -95,6 +110,36 @@ describe('accounts', () => {
     await expect(driver.run('DELETE FROM accounts WHERE id = ?', [account.id])).rejects.toThrow(
       /FOREIGN KEY/,
     );
+  });
+
+  it('пустой счёт удаляется, счёт зарплаты очищает настройку', async () => {
+    const { db, account } = await withAccount();
+    await db.settings.save({
+      baseCurrency: 'CZK',
+      payday: 10,
+      delayBufferDays: 0,
+      salaryMinor: null,
+      salaryAccountId: account.id,
+      onboardedOn: '2026-12-01',
+    });
+    expect(await db.accounts.usage(account.id)).toEqual({
+      transactions: 0,
+      recurringPayments: 0,
+      paymentInstances: 0,
+    });
+    await db.accounts.remove(account.id);
+    expect(await db.accounts.get(account.id)).toBeNull();
+    expect((await db.settings.get())?.salaryAccountId).toBeNull();
+    await expect(db.accounts.remove(account.id)).rejects.toThrow(/не найден/);
+  });
+
+  it('usage считает привязанные операции, а remove их не трогает', async () => {
+    const { db, account } = await withAccount();
+    await db.transactions.create(spending(account.id));
+    await db.transactions.create(spending(account.id, { amountMinor: -100 }));
+    expect((await db.accounts.usage(account.id)).transactions).toBe(2);
+    await expect(db.accounts.remove(account.id)).rejects.toThrow(/FOREIGN KEY/);
+    expect(await db.accounts.get(account.id)).not.toBeNull();
   });
 
   it('падает на строке с неизвестным банком, а не отдаёт мусор', async () => {
@@ -208,12 +253,66 @@ describe('categories', () => {
       parentId: null,
       isSystem: true,
     });
-    expect((await db.categories.list({ kind: 'expense' })).map((c) => c.name)).toEqual([
-      'Еда',
-      'Продукты',
-    ]);
+    const own = (await db.categories.list({ kind: 'expense' })).filter((c) => !c.isSystem);
+    expect(own.map((c) => c.name)).toEqual(['Еда', 'Продукты']);
     await db.categories.remove(food.id);
     expect((await db.categories.get(groceries.id))?.parentId).toBeNull();
+  });
+});
+
+describe('этап 5: переводы, отклонённые пары, курсы', () => {
+  it('связывает две операции в перевод и развязывает обратно', async () => {
+    const { db, account } = await withAccount();
+    const other = await db.accounts.create({ ...spořitelna, name: 'Spořicí', lastSymbols: '0000' });
+    const out = await db.transactions.create(spending(account.id, { amountMinor: -10_000 }));
+    const inc = await db.transactions.create(spending(other.id, { amountMinor: 10_000 }));
+    await db.transactions.setTransferGroup([out.id, inc.id], 'g1');
+    expect((await db.transactions.listTransferGroup('g1')).map((t) => t.id)).toEqual([
+      out.id,
+      inc.id,
+    ]);
+    await db.transactions.setTransferGroup([out.id, inc.id], null);
+    expect(await db.transactions.listTransferGroup('g1')).toEqual([]);
+  });
+
+  it('отклонённая пара хранится, пока живы обе операции', async () => {
+    const { db, account } = await withAccount();
+    const a = await db.transactions.create(spending(account.id));
+    const b = await db.transactions.create(spending(account.id, { amountMinor: 45_990 }));
+    await db.transferDismissals.add(a.id, b.id);
+    await db.transferDismissals.add(a.id, b.id);
+    expect(await db.transferDismissals.list()).toEqual([{ outgoingId: a.id, incomingId: b.id }]);
+    await db.transactions.remove(b.id);
+    expect(await db.transferDismissals.list()).toEqual([]);
+  });
+
+  it('курсы: запись таблицы, ручной курс, последняя дата', async () => {
+    const { db } = await memoryDatabase();
+    await db.exchangeRates.saveTable(
+      { date: '2026-03-05', rates: [{ currency: 'EUR', amount: 1, rateMilli: 25_000 }] },
+      'cnb',
+    );
+    await db.exchangeRates.saveTable(
+      { date: '2026-03-06', rates: [{ currency: 'EUR', amount: 1, rateMilli: 25_100 }] },
+      'manual',
+    );
+    await db.exchangeRates.saveTable(
+      { date: '2026-03-06', rates: [{ currency: 'EUR', amount: 1, rateMilli: 25_200 }] },
+      'cnb',
+    );
+    const tables = await db.exchangeRates.listTables();
+    expect(tables).toEqual([
+      { date: '2026-03-05', rates: [{ currency: 'EUR', amount: 1, rateMilli: 25_000 }] },
+      { date: '2026-03-06', rates: [{ currency: 'EUR', amount: 1, rateMilli: 25_200 }] },
+    ]);
+    expect(await db.exchangeRates.latest()).toEqual({ date: '2026-03-06', source: 'cnb' });
+  });
+
+  it('категория знает, сколько у неё операций', async () => {
+    const { db, account } = await withAccount();
+    await db.transactions.create(spending(account.id, { categoryId: 'sys-groceries' }));
+    expect(await db.categories.usage('sys-groceries')).toBe(1);
+    expect(await db.categories.usage('sys-cafe')).toBe(0);
   });
 });
 

@@ -10,7 +10,8 @@ export type IconName =
   | 'plus'
   | 'close'
   | 'check'
-  | 'calm';
+  | 'calm'
+  | 'lock';
 
 const SPRITE = `${import.meta.env.BASE_URL}sprite.svg`;
 

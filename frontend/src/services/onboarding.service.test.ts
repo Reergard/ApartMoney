@@ -18,10 +18,22 @@ const draft: OnboardingDraft = {
       key: 'k1',
       bankId: 'ceska_sporitelna',
       name: 'Běžný účet',
-      lastSymbols: '1234',
       kind: 'checking',
+      lastSymbols: '',
+      accountNumber: '19-1234567805',
+      bankCode: '0800',
+      balance: '12 000,50',
     },
-    { key: 'k2', bankId: 'raiffeisen', name: 'Karta', lastSymbols: '9876', kind: 'card' },
+    {
+      key: 'k2',
+      bankId: 'raiffeisen',
+      name: 'Karta',
+      kind: 'card',
+      lastSymbols: '9876',
+      accountNumber: '',
+      bankCode: '',
+      balance: '-300',
+    },
   ],
   payday: '10',
   salary: '45 000',
@@ -39,9 +51,19 @@ describe('онбординг', () => {
     expect(
       validateAccounts({
         ...draft,
-        accounts: [{ ...draft.accounts[0], name: ' ', lastSymbols: '1234 5678 9012' }],
+        accounts: [{ ...draft.accounts[0], name: ' ', accountNumber: '', balance: '' }],
       }),
-    ).toEqual({ 'k1.name': expect.any(String), 'k1.lastSymbols': expect.any(String) });
+    ).toEqual({
+      'k1.name': expect.any(String),
+      'k1.accountNumber': 'Укажи номер счёта',
+      'k1.balance': expect.any(String),
+    });
+    expect(
+      validateAccounts({ ...draft, accounts: [{ ...draft.accounts[1], lastSymbols: '' }] }),
+    ).toEqual({ 'k2.lastSymbols': 'Укажи последние 4 цифры карты' });
+    expect(
+      validateAccounts({ ...draft, accounts: [{ ...draft.accounts[0], bankCode: '5500' }] }),
+    ).toEqual({ 'k1.bankCode': 'Код 5500 — это Raiffeisenbank' });
     expect(
       validateSalary({ ...draft, payday: '32', salary: 'abc', salaryAccountKey: null }),
     ).toEqual({
@@ -49,22 +71,33 @@ describe('онбординг', () => {
       salary: expect.any(String),
       salaryAccountKey: expect.any(String),
     });
-    expect(validateSalary({ ...draft, hasSalary: false, payday: '' })).toEqual({});
+    expect(validateSalary({ ...draft, salary: '' })).toEqual({ salary: 'Сколько приходит?' });
+    expect(validateSalary({ ...draft, hasSalary: false, payday: '', salary: '' })).toEqual({});
   });
 
-  it('сумма зарплаты разбирается в целые единицы, пустая — не ошибка', () => {
-    expect(parseSalary('45 000,50', 'CZK')).toBe(4_500_050);
-    expect(parseSalary('', 'CZK')).toBeNull();
-    expect(parseSalary('-5', 'CZK')).toBe('invalid');
+  it('сумма зарплаты разбирается в целые единицы и обязательна', () => {
+    expect(parseSalary('45 000,50', 'CZK')).toEqual({ ok: true, minor: 4_500_050 });
+    expect(parseSalary('', 'CZK')).toMatchObject({ ok: false });
+    expect(parseSalary('-5', 'CZK')).toMatchObject({ ok: false });
   });
 
   it('записывает счета и настройки', async () => {
     const { db } = await memoryDatabase();
     const settings = await finishOnboarding(db, draft, '2026-12-19');
     const accounts = await db.accounts.list();
-    expect(accounts.map((a) => [a.bankId, a.lastSymbols, a.currency])).toEqual([
-      ['ceska_sporitelna', '1234', 'CZK'],
-      ['raiffeisen', '9876', 'CZK'],
+    expect(
+      accounts.map((a) => [
+        a.bankId,
+        a.kind,
+        a.lastSymbols,
+        a.accountNumber,
+        a.bankCode,
+        a.balanceMinor,
+        a.balanceAsOf,
+      ]),
+    ).toEqual([
+      ['ceska_sporitelna', 'checking', '7805', '19-1234567805', '0800', 1_200_050, '2026-12-19'],
+      ['raiffeisen', 'card', '9876', '', '', -30_000, '2026-12-19'],
     ]);
     expect(settings).toEqual({
       baseCurrency: 'CZK',

@@ -29,7 +29,10 @@ export function BanksStep({ draft, change, errors }: StepProps) {
                 checked={checked}
                 onChange={() => toggle(bank.id)}
               />
-              <span>{bank.name}</span>
+              <span>
+                {bank.name}
+                {bank.note ? <span className={styles.muted}> · {bank.note}</span> : null}
+              </span>
               {checked ? <Icon name="check" size="1.25rem" /> : null}
             </label>
           );

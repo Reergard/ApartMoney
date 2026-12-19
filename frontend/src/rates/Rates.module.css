@@ -1,0 +1,56 @@
+.section {
+  margin-top: var(--space-5);
+}
+
+.heading {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.rates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rates li {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-1) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.manual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.grow {
+  flex: 1;
+  min-width: 8rem;
+}
+
+.muted {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.error {
+  font-size: var(--text-sm);
+  color: var(--danger);
+}

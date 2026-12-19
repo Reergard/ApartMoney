@@ -16,7 +16,7 @@ describe('migrate', () => {
     expect(report).toEqual({
       from: 0,
       to: migrations.length,
-      applied: ['1_initial', '2_settings'],
+      applied: ['1_initial', '2_settings', '3_account_numbers', '4_transactions_stage5'],
     });
     expect(await readVersion(driver)).toBe(migrations.length);
     const tables = await driver.all<{ name: string }>(
@@ -25,11 +25,38 @@ describe('migrate', () => {
     expect(tables.map((t) => t.name)).toEqual([
       'accounts',
       'categories',
+      'dismissed_transfer_pairs',
+      'exchange_rates',
       'payment_instances',
       'projects',
       'recurring_payments',
       'settings',
       'transactions',
+    ]);
+  });
+
+  it('миграция 3 добавляет номер счёта и код банка к уже существующим счетам', async () => {
+    const driver = await emptyDriver();
+    await migrate(driver, migrations.slice(0, 2));
+    await driver.run(
+      `INSERT INTO accounts (id, bank_id, name, currency, kind, created_at, updated_at)
+       VALUES ('a1', 'other', 'Starý účet', 'CZK', 'checking', 't', 't')`,
+    );
+    await migrate(driver);
+    expect(
+      await driver.get('SELECT account_number, bank_code FROM accounts WHERE id = ?', ['a1']),
+    ).toEqual({ account_number: '', bank_code: '' });
+  });
+
+  it('миграция 4 добавляет базовые категории один раз', async () => {
+    const driver = await emptyDriver();
+    await migrate(driver);
+    const rows = await driver.all<{ kind: string; n: number }>(
+      'SELECT kind, count(*) AS n FROM categories WHERE is_system = 1 GROUP BY kind ORDER BY kind',
+    );
+    expect(rows).toEqual([
+      { kind: 'expense', n: 15 },
+      { kind: 'income', n: 3 },
     ]);
   });
 

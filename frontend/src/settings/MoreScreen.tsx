@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { money } from '@apartmoney/core';
-import { useAccounts } from '../services/accounts.service';
-import { bankName } from '../services/onboarding.service';
+import { AccountsSection } from '../accounts/AccountsSection';
+import { CategoriesSection } from '../categories/CategoriesSection';
+import { RatesSection } from '../rates/RatesSection';
 import { useSettings } from '../services/settings.service';
 import { BottomSheet } from '../shared/BottomSheet';
 import { Button } from '../shared/Button';
@@ -11,10 +12,9 @@ import { ScreenHeader } from '../shared/ScreenHeader';
 import { useBackendHealth } from './useBackendHealth';
 import styles from './MoreScreen.module.css';
 
-/** «Ещё»: счета, настройки зарплаты, служебное. Управление счетами — этап 4. */
+/** «Ещё»: счета, категории, курсы, настройки зарплаты, служебное. */
 export function MoreScreen() {
   const { data: settings } = useSettings();
-  const { data: accounts = [] } = useAccounts();
   const health = useBackendHealth();
   const [aboutOpen, setAboutOpen] = useState(false);
 
@@ -22,28 +22,11 @@ export function MoreScreen() {
     <Container>
       <ScreenHeader title="Ещё" />
 
-      <section className={styles.section}>
-        <h2 className={styles.heading}>Счета</h2>
-        <ul className={styles.list}>
-          {accounts.map((account) => (
-            <li key={account.id} className={styles.row}>
-              <span>
-                {account.name}
-                <span className={styles.muted}>
-                  {' '}
-                  · {bankName(account.bankId)}
-                  {account.lastSymbols ? ` ··${account.lastSymbols}` : ''}
-                </span>
-              </span>
-              <MoneyText
-                value={money(account.balanceMinor, account.currency)}
-                size="sm"
-                tone="muted"
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <AccountsSection baseCurrency={settings?.baseCurrency ?? 'CZK'} />
+
+      <CategoriesSection />
+
+      <RatesSection baseCurrency={settings?.baseCurrency ?? 'CZK'} />
 
       {settings ? (
         <section className={styles.section}>
