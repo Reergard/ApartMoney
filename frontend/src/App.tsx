@@ -1,33 +1,24 @@
-import { useEffect, useState } from 'react';
-import { formatMoney, money } from '@finapp/core';
+import { lazy, Suspense } from 'react';
+import { RouterProvider } from 'react-router';
+import { Providers } from './app/providers';
+import { router } from './app/router';
 
-type Health = 'проверка' | 'ok' | 'не запущен';
+// Экран спайков есть только в сборке `vite build --mode spike`. В обычной сборке
+// условие ложно на этапе компиляции, и Vite выбрасывает этот импорт целиком.
+const DiagnosticsScreen =
+  import.meta.env.MODE === 'spike' ? lazy(() => import('./diagnostics/DiagnosticsScreen')) : null;
 
 export default function App() {
-  const [health, setHealth] = useState<Health>('проверка');
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/health/', { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error('health');
-        return response.json() as Promise<{ status?: string }>;
-      })
-      .then((body) => setHealth(body.status === 'ok' ? 'ok' : 'не запущен'))
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === 'AbortError') return;
-        setHealth('не запущен');
-      });
-    return () => controller.abort();
-  }, []);
-
+  if (DiagnosticsScreen) {
+    return (
+      <Suspense fallback={null}>
+        <DiagnosticsScreen />
+      </Suspense>
+    );
+  }
   return (
-    <main className="shell">
-      <p className="eyebrow">Личные финансы</p>
-      <h1>FinApp</h1>
-      <p>Каркас готов. Счета, платежи и лента до зарплаты собираются по дорожной карте.</p>
-      <p className="sample">{formatMoney(money(1_000_000, 'CZK'))}</p>
-      <p className="health">Бэкенд: {health}</p>
-    </main>
+    <Providers>
+      <RouterProvider router={router} />
+    </Providers>
   );
 }

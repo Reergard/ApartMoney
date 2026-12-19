@@ -1,5 +1,5 @@
 {
-  "name": "finapp",
+  "name": "apartmoney",
   "private": true,
   "version": "0.0.0",
   "description": "Личные финансы: хватит ли денег на каждом счёте до зарплаты.",
@@ -10,9 +10,10 @@
   "scripts": {
     "dev": "npm run dev -w frontend",
     "build": "npm run build -w frontend",
-    "test": "npm run test -w @finapp/core",
-    "typecheck": "npm run typecheck -w @finapp/core && npm run typecheck -w frontend",
-    "lint": "npm run lint -w @finapp/core && npm run lint -w frontend",
+    "spike:android": "npm run spike:android -w frontend",
+    "test": "npm run test -w @apartmoney/core && npm run test -w frontend",
+    "typecheck": "npm run typecheck -w @apartmoney/core && npm run typecheck -w frontend",
+    "lint": "npm run lint -w @apartmoney/core && npm run lint -w frontend",
     "format": "prettier --write ."
   }
 }

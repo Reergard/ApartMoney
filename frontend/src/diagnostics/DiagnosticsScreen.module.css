@@ -1,0 +1,67 @@
+.screen {
+  padding: var(--gutter);
+  max-width: 32rem;
+}
+
+.block {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #d8d2c6;
+}
+
+.block h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.actions button {
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--text);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.actions button:disabled {
+  opacity: 0.5;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0.75rem 0 0;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mono {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+
+.hint {
+  color: var(--muted);
+}
+
+.ok {
+  color: #2f7d32;
+}
+
+.bad {
+  color: #b3261e;
+}

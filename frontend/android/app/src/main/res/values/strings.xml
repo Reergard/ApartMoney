@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ApartMoney</string>
+    <string name="title_activity_main">ApartMoney</string>
+    <string name="package_name">app.apartmoney</string>
+    <string name="custom_url_scheme">app.apartmoney</string>
+</resources>

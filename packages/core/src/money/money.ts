@@ -46,6 +46,14 @@ export function assertCurrency(value: string): CurrencyCode {
   return value;
 }
 
+/** Все поддерживаемые валюты, в порядке для списка выбора. */
+export const CURRENCY_CODES: readonly CurrencyCode[] = Object.keys(EXPONENTS) as CurrencyCode[];
+
+/** Знак валюты для экрана: Kč, €, $… */
+export function currencySymbol(currency: CurrencyCode): string {
+  return SYMBOLS[currency];
+}
+
 export function minorExponent(currency: CurrencyCode): number {
   return EXPONENTS[currency];
 }

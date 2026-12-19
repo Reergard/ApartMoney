@@ -1,0 +1,7 @@
+.base {
+  min-height: 100dvh;
+}
+
+.main {
+  padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom) + var(--space-5));
+}

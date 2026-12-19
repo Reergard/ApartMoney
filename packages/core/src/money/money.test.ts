@@ -4,8 +4,11 @@ import {
   add,
   allocate,
   compare,
+  CURRENCY_CODES,
+  currencySymbol,
   divide,
   formatMoney,
+  isCurrencyCode,
   money,
   MoneyError,
   multiply,
@@ -78,5 +81,12 @@ describe('money', () => {
     expect(formatMoney(czk(-50))).toBe('−0,50\u00a0Kč');
     expect(formatMoney(money(100, 'JPY'))).toBe('100\u00a0¥');
     expect(formatMoney(money(123_456, 'USD'))).toBe('1\u00a0234.56\u00a0$');
+  });
+
+  it('знает список валют и их знаки', () => {
+    expect(CURRENCY_CODES[0]).toBe('CZK');
+    expect(CURRENCY_CODES.every(isCurrencyCode)).toBe(true);
+    expect(currencySymbol('CZK')).toBe('Kč');
+    expect(currencySymbol('EUR')).toBe('€');
   });
 });

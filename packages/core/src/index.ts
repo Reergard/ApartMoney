@@ -4,6 +4,8 @@ export {
   allocate,
   assertCurrency,
   compare,
+  CURRENCY_CODES,
+  currencySymbol,
   divide,
   formatMoney,
   isCurrencyCode,
@@ -40,10 +42,12 @@ export type { CivilDate, PayCycleConfig, PayPeriod } from './periods/payPeriod';
 
 export {
   isOverdue,
+  payCycleOf,
 } from './types';
 export type {
   Account,
   AccountKind,
+  AppSettings,
   BankId,
   Category,
   CategoryKind,
